@@ -195,11 +195,37 @@ wheels = [
 
 [[package]]
 name = "dagnam-contracts"
-version = "0.5.0"
+version = "0.7.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/51/62/5396de1dc02b46afed45175437c8ca537c095a601bfda004d278b4266d82/dagnam_contracts-0.5.0.tar.gz", hash = "sha256:6cdfe8b0f9868f852930de56a70955c7a7fc2964d9568b2c565a611d40df8062", size = 167729, upload-time = "2026-10-24T22:22:02.239Z" }
+dependencies = [
+    { name = "dagnam-core" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/99/9f/c54c57d33120db979e78f8bb377618d559ba5ce81da7a6a13c6476d57bc3/dagnam_contracts-0.7.0.tar.gz", hash = "sha256:532b5208258a5dc7abf007707301906b718b98f30fe5e05c67dc40b52d0a281f", size = 230403, upload-time = "2026-11-17T22:11:34.265Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/20/fa/eb7bda6e08e431fe63856d9a0008f422a65ce449463933e078b8945d5fb4/dagnam_contracts-0.5.0-py3-none-any.whl", hash = "sha256:ee1d59251a1d7e0a06a0088b1ffdabbf50860e10f4318e027e8e3482cfca8d8e", size = 77998, upload-time = "2026-10-24T22:22:00.671Z" },
+    { url = "https://files.pythonhosted.org/packages/42/98/80421e3a9df2c5197c984b8c08d11624879d2d1ebeea70772dcdb2ced9c9/dagnam_contracts-0.7.0-py3-none-any.whl", hash = "sha256:3bd95d2d639bc34ddccec3931828de3b5e690769e8921d6144b8205a212ca762", size = 88307, upload-time = "2026-11-17T22:11:32.847Z" },
+]
+
+[[package]]
+name = "dagnam-core"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/ec/68b07153c710be42eca03a1e081e2712e3702b5814561ced98de78a82c60/dagnam_core-0.2.0.tar.gz", hash = "sha256:44f8ed7a4de60d69832468769618610704fdf0ff90dffa06586c8d4e7b7a4981", size = 133891, upload-time = "2026-11-17T21:04:05.391Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fe/85/1cca2f071e7a701077a4326e9b18ffab5b8e8941f9ac3b4b588022498693/dagnam_core-0.2.0-cp312-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ea41c08112e374ef1c662f7d0b553bfedb570449bcb63cbcfa244bdd3819e9a8", size = 729174, upload-time = "2026-11-17T21:03:42.471Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/c7/74b6807b830278d7e58ff3d77933b9a924501303548d66bd6b4f2a9f88d9/dagnam_core-0.2.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:1a1153815ce66565a614417fb325913fbb2e5a5c02d94022914a14c0bcd3af81", size = 671864, upload-time = "2026-11-17T21:03:44.038Z" },
+    { url = "https://files.pythonhosted.org/packages/50/7a/a1ba015089aa8c7c067dd31226328b787406850a5bd9c18688f2a51439b9/dagnam_core-0.2.0-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:aae3e6c51076fb1af7304c7db1a7f7a96b69b27719823327fe99f5578d132e6a", size = 715299, upload-time = "2026-11-17T21:03:45.325Z" },
+    { url = "https://files.pythonhosted.org/packages/2b/5b/442301f1c47ad149cd22d4af02df991c12f065c31a191706af2c584c72b4/dagnam_core-0.2.0-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:017291c26d38382ffc505cabdaa216c7690a49b32e71530485630c3ed339fc0f", size = 770137, upload-time = "2026-11-17T21:03:46.876Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/72/f4a190e9b8e071d8c0741481019846468dcb7515409a2c75eee3a495f407/dagnam_core-0.2.0-cp312-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:dc9509be137cf62e23d82e9590f3143e7caa0cde5e36d91e5183c637e8fd2a2b", size = 893823, upload-time = "2026-11-17T21:03:48.384Z" },
+    { url = "https://files.pythonhosted.org/packages/24/1f/388c0714b92d6e269423b602fd6b8d97eaa84d483d759011b35362ad1aec/dagnam_core-0.2.0-cp312-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:22a274c784f233611a9dc6f0f530a5c6e1774608924d2466f0590a99033f9139", size = 986821, upload-time = "2026-11-17T21:03:49.939Z" },
+    { url = "https://files.pythonhosted.org/packages/34/70/ad2326eef8f10671851124b62af06b3cf334e246a910211cedd872a4fd12/dagnam_core-0.2.0-cp312-abi3-win_amd64.whl", hash = "sha256:a6950f2c1f868d02207164b571ef9f9ff3018477881f76cce67042150c0114f0", size = 694150, upload-time = "2026-11-17T21:03:51.185Z" },
+    { url = "https://files.pythonhosted.org/packages/df/d8/cc4cbd3fbc6c4763acbba226724c400b708de3b18204d1ab2aae39fa2201/dagnam_core-0.2.0-cp314-cp314t-macosx_10_12_x86_64.whl", hash = "sha256:44c9c64e7692b61cd6fb66d777dc9d9269346d866034954ff6512a9615eac687", size = 727155, upload-time = "2026-11-17T21:03:52.583Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/22/307f46e32411b0f306c12fdc59786be8538a386dc9aac54ab45591ea84df/dagnam_core-0.2.0-cp314-cp314t-macosx_11_0_arm64.whl", hash = "sha256:b2178177ffd45c2cfb9e04a1901b020be0f4be7c9bb10b54fbce19738ac02b27", size = 670661, upload-time = "2026-11-17T21:03:53.978Z" },
+    { url = "https://files.pythonhosted.org/packages/93/c7/fa71a5f494e55fae5f18ae05185c02b4f493d83a1717a6181790f93979eb/dagnam_core-0.2.0-cp314-cp314t-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:823568a8ba99d43b3ccf0ef4cd32a8707e821a64c7a20374cbe4c190034ccca9", size = 714473, upload-time = "2026-11-17T21:03:55.232Z" },
+    { url = "https://files.pythonhosted.org/packages/57/96/6ca30605f9d086cf3adb0770fa13117e680d4bbea8b72788c758f7dd4072/dagnam_core-0.2.0-cp314-cp314t-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:0d59efc077ced6ba1e03930509ce188b17c19104c09d1a1e75aacb56bee6138e", size = 768920, upload-time = "2026-11-17T21:03:56.605Z" },
+    { url = "https://files.pythonhosted.org/packages/64/66/d58ff937b39edfb1c8af9a6a5c5156a04e95f6a6c4d955e03fc8b4cd32e4/dagnam_core-0.2.0-cp314-cp314t-musllinux_1_2_aarch64.whl", hash = "sha256:84c04807903547128bddf341ce5a27041f7fdaaf8bc9e2ea7be9311f79eb17ac", size = 893013, upload-time = "2026-11-17T21:03:58.165Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/21/7e282de18270e7d0a6119d64a8e633bf78e8ad36ee632caa6e4660b721ce/dagnam_core-0.2.0-cp314-cp314t-musllinux_1_2_x86_64.whl", hash = "sha256:2be7ad6ab22ee4ed0551d5a2c80451308d082acd323029e5bb4d08e2ff82e5d9", size = 985624, upload-time = "2026-11-17T21:03:59.724Z" },
+    { url = "https://files.pythonhosted.org/packages/1b/e0/0151ff840c02d20e25f40b6448fb38de8c04eece0bfe56d7a01f92f3f198/dagnam_core-0.2.0-cp314-cp314t-win_amd64.whl", hash = "sha256:cdb8c0c544b74de173b47caada6d9a14dbeef02a5ff152a39d6072b331361596", size = 692434, upload-time = "2026-11-17T21:04:01.262Z" },
+    { url = "https://files.pythonhosted.org/packages/56/1f/222eefa68b7b566199b50ffddfd95b0bb0087345e72499121433e2b36bb6/dagnam_core-0.2.0-py3-none-any.whl", hash = "sha256:3b2d90e82180677ecad0bce4baf03cc7d596dca8eccc7a0f58c20a0eb1f9851f", size = 13820, upload-time = "2026-11-17T21:04:02.674Z" },
 ]
 
 [[package]]
@@ -224,7 +250,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "dagnam-contracts", marker = "extra == 'redact'", specifier = ">=0.4.1,<0.6" }]
+requires-dist = [{ name = "dagnam-contracts", marker = "extra == 'redact'", specifier = ">=0.4.1,<0.8" }]
 provides-extras = ["redact"]
 
 [package.metadata.requires-dev]

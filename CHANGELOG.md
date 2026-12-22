@@ -5,6 +5,10 @@ All notable changes to `dagnam-record` are listed here, newest first. The format
 
 ## [Unreleased]
 
+### Changed
+
+- The `redact` extra accepts `dagnam-contracts` 0.6 and 0.7 (`>=0.4.1,<0.8`).
+
 ## [0.1.0] - 2026-11-05
 
 ### Added

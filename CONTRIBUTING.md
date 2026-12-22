@@ -52,9 +52,9 @@ with `from __future__ import annotations`).
 
 ## The `redact` extra
 
-`dagnam-record[redact]` asks for `dagnam-contracts>=0.4.1,<0.6`, which must stay installable next
-to the `dagnam` SDK's own `dagnam-contracts` range. When a new contracts minor ships, bump both
-together and test `redact="auto"` against it.
+`dagnam-record[redact]` asks for `dagnam-contracts>=0.4.1,<0.8`, which must stay installable next
+to the `dagnam` SDK's own `dagnam-contracts` range (the two ranges must overlap). When a new
+contracts minor ships, widen this range and test `redact="auto"` against it.
 
 ## Pull requests
 
