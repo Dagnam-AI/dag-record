@@ -5,18 +5,18 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import gc
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from _anthropic_bodies import PATH, text_events
 from _anthropic_calls import ARGS, run
 from _mock_server import Reply
 from _sdk_httpx import httpx
+import anthropic
 import pytest
 
 THROUGH_STOP = text_events("Hel", "lo")  # the SDK swallows the ping: 7 events, the last is the stop
-if TYPE_CHECKING:
-    import anthropic
-
+# anthropic 2.17 wraps a connection lost mid-stream in its own error, with httpx's as the cause.
+CUT_ERRORS = (httpx.RemoteProtocolError, anthropic.APIConnectionError)
 READS_TO_STOP = 7
 BEFORE_STOP = THROUGH_STOP[:4]
 
@@ -28,6 +28,11 @@ def open_stream(client: Any) -> Any:
 def read_to_the_stop(stream: Any) -> Any:
     iterator = iter(stream)
     return [next(iterator) for _ in range(READS_TO_STOP)]
+
+
+def assert_a_cut_connection(error: BaseException) -> None:
+    cause = error.__cause__ if isinstance(error, anthropic.APIConnectionError) else error
+    assert isinstance(cause, httpx.RemoteProtocolError)
 
 
 def only_row(arig: Any) -> Any:
@@ -135,8 +140,9 @@ def test_a_transport_failure_after_message_stop_records_the_complete_answer(arig
         iterator = iter(open_stream(client))
         for _ in range(READS_TO_STOP):
             next(iterator)
-        with pytest.raises(httpx.RemoteProtocolError):
+        with pytest.raises(CUT_ERRORS) as raised:
             next(iterator)  # the error still reaches the caller unchanged
+    assert_a_cut_connection(raised.value)
     line = only_row(arig)
     assert (line["status"], line["norm"]["response"]) == (200, "Hello")
 
@@ -150,8 +156,9 @@ def test_an_async_transport_failure_after_message_stop_records_the_complete_answ
         iterator = (await open_stream(client)).__aiter__()
         for _ in range(READS_TO_STOP):
             await iterator.__anext__()
-        with pytest.raises(httpx.RemoteProtocolError):
+        with pytest.raises(CUT_ERRORS) as raised:
             await iterator.__anext__()
+        assert_a_cut_connection(raised.value)
 
     run(call, arig)
     assert only_row(arig)["status"] == 200
@@ -159,10 +166,12 @@ def test_an_async_transport_failure_after_message_stop_records_the_complete_answ
 
 def test_a_transport_failure_before_message_stop_is_a_failed_call(arig: Any) -> None:
     arig.server.on(PATH, Reply(events=BEFORE_STOP, cut=True))
-    with arig.anthropic() as client, pytest.raises(httpx.RemoteProtocolError):
+    with arig.anthropic() as client, pytest.raises(CUT_ERRORS) as raised:
         list(open_stream(client))
+    assert_a_cut_connection(raised.value)
     (line,) = arig.lines()
-    assert (line["status"], line["response"]) == (599, {"error": {"type": "RemoteProtocolError"}})
+    kind = type(raised.value).__name__  # the row names the error the caller got
+    assert (line["status"], line["response"]) == (599, {"error": {"type": kind}})
 
 
 def test_an_interrupt_after_message_stop_records_the_complete_answer(arig: Any) -> None:
