@@ -192,7 +192,7 @@ def test_base64_in_a_response_is_omitted_and_the_caller_still_gets_it(arig: Any)
     assert source == {
         "type": "base64",
         "media_type": "image/png",
-        "data": {"type": "media_omitted", "bytes": len(big)},
+        "data": {"type": "media_omitted", "kind": "image", "bytes": len(big)},
     }
 
 

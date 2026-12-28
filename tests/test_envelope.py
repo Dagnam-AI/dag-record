@@ -132,6 +132,7 @@ def test_media_parts_are_replaced_by_their_size_everywhere_in_the_request() -> N
     assert content[0] == {"type": "text", "text": "look"}
     assert content[1] == {
         "type": "media_omitted",
+        "kind": "image",
         "bytes": len(json.dumps(image, ensure_ascii=False).encode("utf-8")),
     }
     assert content[2]["type"] == "media_omitted"

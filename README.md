@@ -50,7 +50,7 @@ Everything is written to `~/.dagnam/traces` unless you pass `dir=`:
   server URL (OpenAI MCP tools, Anthropic MCP servers); also Anthropic's `fallback_credit_token`.
   A vendor's own field under another name is not known to the recorder: look at a sample.
 - Images, audio, documents and other media in a request or answer are replaced by
-  `{"type": "media_omitted", "bytes": N}`: the file says that media was there and how big it was,
+  `{"type": "media_omitted", "kind": K, "bytes": N}`: the file says that media was there and how big it was,
   not what it was. Your program still gets the real payload. This happens before `redact` runs, so
   a redactor never reads the bytes of an image.
 - The directory is created with mode `0700` and the files with `0600`, so other users of the machine

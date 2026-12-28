@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from dagnam_record._media import marker
 from dagnam_record._openai_body import Body, response_body
-from dagnam_record._recorder import MEDIA_OMITTED, to_plain
+from dagnam_record._recorder import to_plain
 from dagnam_record._stream import get
 
 _TERMINAL = ("response.completed", "response.incomplete", "response.failed")
@@ -145,7 +146,7 @@ class ChatAssembler:
             message["audio"] = {
                 "id": audio["id"],
                 "transcript": "".join(audio["transcript"]),
-                "data": {"type": MEDIA_OMITTED, "bytes": audio["bytes"]},
+                "data": marker("audio", audio["bytes"]),
             }
         return {"index": index, "message": message, "finish_reason": slot["finish"]}
 
