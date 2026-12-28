@@ -8,6 +8,16 @@ All notable changes to `dagnam-record` are listed here, newest first. The format
 ### Changed
 
 - The `redact` extra accepts `dagnam-contracts` 0.6 and 0.7 (`>=0.4.1,<0.8`).
+- The `media_omitted` stand-in says its kind (`image`, `audio`, `video` or `file`).
+- A content part such as a `document` that carries no file is kept, not replaced.
+
+### Fixed
+
+- Media no longer reaches the trace file through video and audio URL parts, base64 `data:` URLs
+  (also inside longer text, such as a tool result given as JSON), returned audio data, nested
+  documents, base64 file fields (`file_data`, `blob`, `b64_json`, `bytes`, `images`) and
+  `record_call` bodies.
+- A tool schema with a list `type` inside a list no longer drops the whole call.
 
 ## [0.1.0] - 2026-11-05
 
