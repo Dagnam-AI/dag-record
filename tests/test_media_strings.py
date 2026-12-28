@@ -300,3 +300,44 @@ def test_a_tool_call_input_that_is_a_picture_stays_an_input() -> None:
 def test_a_typed_item_with_its_file_under_an_unknown_name_is_still_replaced() -> None:
     (item,) = omit_media([{"type": "image", "image_base64": B64}])
     assert (item["type"], item["kind"]) == ("media_omitted", "image")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "data:image/png;base64,iVBORw0KGgo... why does the browser reject this string?",
+        "data:image/png;base64,iVBORw0KGgo…",
+        "data:image/png;base64,iVBORw0KGgo= is how a PNG starts",
+        "data:image/png;base64, what does this prefix mean?",
+        "data:image/png;base64,<your bytes here>",
+        "data:image/png;base64 URLs break in my app",
+    ],
+)
+@pytest.mark.parametrize("key", ["content", "url", "output"])
+def test_prose_that_starts_with_a_data_prefix_stays_text(key: str, text: str) -> None:
+    assert omit_media({key: text}) == {key: text}
+
+
+@pytest.mark.parametrize("after", [", describe this picture", ". What is it?", "? Tell me"])
+def test_words_after_a_data_url_are_kept_whatever_joins_them(after: str) -> None:
+    assert omit_media({"content": PICTURE + after}) == {"content": token("image", PICTURE) + after}
+
+
+def test_a_payload_wrapped_in_short_lines_is_still_replaced() -> None:
+    url = "data:image/png;base64," + "\n".join(B64[at : at + 60] for at in range(0, len(B64), 60))
+    marker = {"type": "media_omitted", "kind": "image", "bytes": len(url)}
+    assert omit_media({"url": url}) == {"url": marker}
+
+
+def test_a_search_result_that_names_its_source_keeps_its_words() -> None:
+    found = {
+        "type": "document",
+        "source": "handbook.pdf",
+        "text": "Refunds take 5 days.",
+        "link": "https://example.com/" + "a" * 80,
+    }
+    written = json.dumps([found])
+    assert omit_media({"content": written}) == {"content": written}
+    assert omit_media([found]) == [found]
+    (from_url,) = omit_media([dict(found, source=PDF)])
+    assert from_url["type"] == "media_omitted"

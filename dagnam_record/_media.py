@@ -72,7 +72,10 @@ _URL_START = re.compile(
     rf"\s*(?P<scheme>data:)(?:(?P<mime>{_MIME})\s*[;,]|;base64,)", re.IGNORECASE
 )
 _BASE64 = re.compile(r"[A-Za-z0-9+/_-]{64,}={0,2}")
-_LONG_RUN = re.compile(r"[A-Za-z0-9+/_\\-]{64}")
+_LONG_RUN = re.compile(r"[A-Za-z0-9+/_%\\-]{64}")
+_BREAKS = re.compile(r"\r|\n|\\r|\\n")  # line breaks, spelled out or not
+_WORDS = re.compile(r"\s\S")
+_NO_PAYLOAD = re.compile(r"\s|\.\.\.|…|<")  # what a quoted or cut short base64 payload holds
 _STAND_IN = re.compile(
     r"<media_omitted:(?:image|audio|video|file):\d+>"
     r'|\\{0,8}"type\\{0,8}": \\{0,8}"media_omitted\\{0,8}", \\{0,8}"kind'
@@ -93,6 +96,9 @@ def _part_kind(part: object) -> Optional[str]:
     # A document's "url" may only say where its words came from; one that is a data URL is
     # replaced where it stands.
     keys = _PAYLOAD_KEYS - {"url"} if kind == "file" else _PAYLOAD_KEYS
+    source = part.get("source")  # a search result's "source" is only its name
+    if not (isinstance(source, dict) or (isinstance(source, str) and source[:5] == "data:")):
+        keys = keys - {"source"}
     carries = not keys.isdisjoint(part) or any(
         isinstance(item, str) and _is_base64(item) for item in part.values()
     )
@@ -116,16 +122,23 @@ def _url_kind(url: Match[str]) -> str:
 def _whole_url(value: str) -> Optional[str]:
     """The kind of the data URL ``value`` is from end to end, or ``None``.
 
-    A well-formed URL with words after it is not: only its own span is replaced.
+    Not one: a well-formed URL with words after it (only its span is replaced), and words that
+    start like a URL, with no comma or with a ``base64`` payload that is short and not base64.
     """
     start = _URL_START.match(value)
     if start is None:
         return None
+    head, comma, payload = value[start.start("scheme") :].partition(",")
+    if not comma:
+        return None
     url = _DATA_URL.match(value, start.start("scheme"))
     if url is not None:
         rest = value[url.end() :]
-        spaced = rest[:1].isspace() or rest[:2] in ("\\n", "\\r")
-        if spaced and rest.replace("\\r", "").replace("\\n", "").strip():
+        if not rest.startswith("%") and _WORDS.search(_BREAKS.sub(" ", rest)):
+            return None
+    elif "base64" in head.lower():
+        joined = _BREAKS.sub("", payload)
+        if _LONG_RUN.search(joined) is None and _NO_PAYLOAD.search(joined):
             return None
     return _url_kind(start)
 
