@@ -16,7 +16,6 @@ from dagnam_record._envelope import LineTooLargeError
 from dagnam_record._recorder import (
     Recorder,
     Walk,
-    media_omitted,
     recording_disabled,
     to_plain,
 )
@@ -127,8 +126,8 @@ def test_not_given_values_are_dropped_from_a_dict() -> None:
 
 
 def test_bytes_become_a_size_marker_and_dates_text_and_enums_their_value() -> None:
-    assert to_plain(b"abcd") == {"type": "media_omitted", "bytes": 4}
-    assert to_plain(bytearray(b"ab")) == {"type": "media_omitted", "bytes": 2}
+    assert to_plain(b"abcd") == {"type": "media_omitted", "kind": "file", "bytes": 4}
+    assert to_plain(bytearray(b"ab")) == {"type": "media_omitted", "kind": "file", "bytes": 2}
     assert to_plain(date(2026, 10, 23)) == "2026-10-23"
     assert (
         to_plain(datetime(2026, 10, 23, 1, 2, 3, tzinfo=timezone.utc))
@@ -227,10 +226,6 @@ def test_a_wide_and_deep_shared_structure_trips_the_node_budget() -> None:
     with pytest.raises(LineTooLargeError):
         to_plain(blowup)
     assert len(to_plain(["x"] * 1000)) == 1000  # an ordinary body is far under the budget
-
-
-def test_media_omitted_counts_utf8_bytes() -> None:
-    assert media_omitted("é") == {"type": "media_omitted", "bytes": 2}
 
 
 @pytest.mark.parametrize(

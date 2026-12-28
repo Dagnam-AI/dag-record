@@ -63,7 +63,7 @@ def test_base64_sources_anywhere_in_a_response_are_replaced_by_their_size() -> N
     parts = body["content"]
     assert parts[1]["parts"][0]["source"] == {
         "type": "base64",
-        "data": {"type": "media_omitted", "bytes": 4},
+        "data": {"type": "media_omitted", "kind": "file", "bytes": 4},
     }
     assert parts[2]["source"] == {"type": "url", "data": "https://x"}
     assert parts[3]["source"] == {"type": "base64", "data": None}

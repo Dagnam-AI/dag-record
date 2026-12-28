@@ -17,12 +17,12 @@ import uuid
 
 from dagnam_record._compat import is_untested
 from dagnam_record._credentials import hide_credentials
-from dagnam_record._envelope import LineTooLargeError, build_line, omit_media
+from dagnam_record._envelope import LineTooLargeError, build_line
+from dagnam_record._media import marker, omit_media
 from dagnam_record._redact import apply
 from dagnam_record._writer import Writer
 
 KILL_SWITCH = "DAGNAM_RECORD"
-MEDIA_OMITTED = "media_omitted"
 _MAX_DEPTH = 64
 MAX_NODES = 250_000
 """Parts one body may have: a 1 MB line cannot hold many more than this."""
@@ -51,11 +51,6 @@ def sampled(trace_id: str, rate: float) -> bool:
     """
     digest = hashlib.sha256(trace_id.encode("utf-8")).digest()
     return int.from_bytes(digest[:8], "big") / 2**64 < rate
-
-
-def media_omitted(payload: str) -> Dict[str, Any]:
-    """The stand-in for a base64 payload: its size, so the line stays small and valid."""
-    return {"type": MEDIA_OMITTED, "bytes": len(payload.encode("utf-8"))}
 
 
 def _attempt(method: Callable[..., Any], arguments: Dict[str, Any]) -> Any:
@@ -126,7 +121,7 @@ def _plain(value: Any, walk: Walk, depth: int) -> Any:
         finally:
             walk.open.discard(id(value))
     if isinstance(value, (bytes, bytearray, memoryview)):
-        return {"type": MEDIA_OMITTED, "bytes": len(value)}
+        return marker("file", len(value))
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, Enum):
@@ -246,7 +241,7 @@ class Recorder:
             return
         # Media goes first: the line would drop it anyway, and a redactor (or the PII one) must
         # not read megabytes of base64 on the caller's thread.
-        request = hide_credentials(omit_media(request))
+        request, response = hide_credentials(omit_media(request)), omit_media(response)
         if self.redact is not None:
             request, response = apply(self.redact, request), apply(self.redact, response)
         self.writer.submit(

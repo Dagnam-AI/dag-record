@@ -1,8 +1,8 @@
 """Trace envelope v1: build one JSON line for a recorded LLM call.
 
 Headers and keys never appear because callers pass only request and response bodies. Media
-parts are replaced by their size, so a line stays valid JSON and the call still reads as
-multimodal. ``norm`` is the provider-neutral fallback a reader uses when raw is absent; its
+payloads are replaced by their kind and size (see ``_media``), so a line stays valid JSON and the
+call still reads as multimodal. ``norm`` is the provider-neutral fallback a reader uses when raw is absent; its
 rules must equal what the reader derives from raw: system segments (empty ones too) joined with a
 newline, text parts joined with nothing, OpenAI-shaped tool calls for every provider, and an
 assistant turn of the prompt that made tool calls is the JSON of those calls (``_render_calls``),
@@ -21,6 +21,8 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Tuple
 import uuid
 
+from dagnam_record._media import has_media, omit_media
+
 ENVELOPE_VERSION = 1
 NORM_VERSION = 1
 PROVIDERS = ("openai", "anthropic", "other")
@@ -35,22 +37,7 @@ A line must carry an HTTP status from 100 to 599, so ``build_line(status=None)``
 one: 599 is the top of that range and no ordinary response uses it. A reader treats it as "no
 response", and skips it like any other status that is not 200.
 """
-_MAX_INT_BITS = 4096
 
-_OMITTED = "media_omitted"
-_MEDIA_TYPES = frozenset(
-    {
-        "image_url",
-        "input_image",
-        "image",
-        "input_audio",
-        "audio",
-        "file",
-        "input_file",
-        "document",
-        "video",
-    }
-)
 _SYSTEM_ROLES = frozenset({"system", "developer"})
 _CALL_ITEMS = frozenset({"function_call", "custom_tool_call"})
 _OUTPUT_ITEMS = frozenset({"function_call_output", "custom_tool_call_output"})
@@ -92,47 +79,6 @@ def _text(content: object) -> str:
         elif isinstance(part, dict) and part.get("type") == "tool_result":
             texts.append(_text(part.get("content")))
     return "".join(texts)
-
-
-def _is_media(part: object) -> bool:
-    return isinstance(part, dict) and part.get("type") in _MEDIA_TYPES
-
-
-def _scrub(value: Any, omit: bool) -> Any:
-    """Copy ``value`` (tuples become lists), refusing absurd integers.
-
-    When ``omit`` is set each media part (a list item) is replaced by its size.
-    """
-    if isinstance(value, dict):
-        return {key: _scrub(item, omit) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [
-            {"type": _OMITTED, "bytes": len(json.dumps(item, ensure_ascii=False).encode("utf-8"))}
-            if omit and _is_media(item)
-            else _scrub(item, omit)
-            for item in value
-        ]
-    if isinstance(value, int) and value.bit_length() > _MAX_INT_BITS:
-        raise ValueError("an integer in the body is too large for a JSON reader")
-    return value
-
-
-def omit_media(value: Any) -> Any:
-    """A copy of ``value`` with each media part (a list item) replaced by its size."""
-    return _scrub(value, omit=True)
-
-
-def _has_media(value: object) -> bool:
-    if isinstance(value, dict):
-        return any(_has_media(item) for item in value.values())
-    if isinstance(value, (list, tuple)):
-        return any(
-            _is_media(item)
-            or (isinstance(item, dict) and item.get("type") == _OMITTED)
-            or _has_media(item)
-            for item in value
-        )
-    return False
 
 
 def _call(name: object, arguments: object) -> Optional[Body]:
@@ -233,7 +179,7 @@ def _norm(
         "prompt_tokens": tokens[0],
         "completion_tokens": tokens[1],
         "cached_prompt_tokens": tokens[2],
-        "has_media": _has_media(request),
+        "has_media": has_media(request),
     }
 
 
@@ -418,7 +364,7 @@ def _build(
         "latency_ms": _latency(latency_ms),
         "status": _status(status),
     }
-    request, response = _scrub(request, omit=True), _scrub(response, omit=False)
+    request, response = omit_media(request), omit_media(response)
     if not no_raw:
         body["request"], body["response"] = request, response
     if norm is not None:
@@ -449,7 +395,7 @@ def build_line(
     """One envelope v1 JSON line (no newline) that the contract's validator accepts.
 
     ``norm`` is added for the provider shapes this module knows; ``no_raw`` drops the bodies and
-    so needs one of them. Media parts of the request are replaced by their size. ``latency_ms``
+    so needs one of them. Media in either body is replaced by its kind and size. ``latency_ms``
     is clamped to ``[0, JS_SAFE]``, token counts are capped at ``JS_SAFE``, and ``status=None``
     (no HTTP response) is recorded as ``NO_RESPONSE_STATUS``.
 

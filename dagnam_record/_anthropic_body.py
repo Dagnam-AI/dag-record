@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, FrozenSet
 
-from dagnam_record._envelope import omit_media
-from dagnam_record._recorder import media_omitted, to_plain
+from dagnam_record._media import omit_media
+from dagnam_record._recorder import to_plain
 
 Body = Dict[str, Any]
 TRANSPORT: FrozenSet[str] = frozenset(
@@ -33,20 +33,9 @@ def request_body(kwargs: Dict[str, Any]) -> Body:
     return body
 
 
-def _omit_base64(value: Any) -> Any:
-    """``value`` with the data of every base64 source (an image or file a tool made) replaced by its size."""
-    if isinstance(value, dict):
-        if value.get("type") == "base64" and isinstance(value.get("data"), str):
-            return dict(value, data=media_omitted(value["data"]))
-        return {key: _omit_base64(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [_omit_base64(item) for item in value]
-    return value
-
-
 def response_body(result: Any) -> Body:
-    """A response as plain JSON with its media payloads replaced by their size."""
+    """A response as plain JSON with its media payloads replaced by their kind and size."""
     body = to_plain(result)
     if not isinstance(body, dict):
         raise ValueError("the response is not a model (a raw or streaming-response call)")
-    return omit_media(_omit_base64(body))
+    return omit_media(body)

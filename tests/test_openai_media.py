@@ -19,8 +19,8 @@ BIG = "QUJD" * 300_000  # 1.2 million base64 characters: more than a whole line 
 MESSAGES: List[Any] = [{"role": "user", "content": "Say it"}]
 
 
-def omitted(payload: str) -> Dict[str, Any]:
-    return {"type": "media_omitted", "bytes": len(payload)}
+def omitted(payload: str, kind: str) -> Dict[str, Any]:
+    return {"type": "media_omitted", "kind": kind, "bytes": len(payload)}
 
 
 def test_audio_in_a_chat_response_is_omitted_and_the_caller_still_gets_it(rig: Any) -> None:
@@ -35,7 +35,7 @@ def test_audio_in_a_chat_response_is_omitted_and_the_caller_still_gets_it(rig: A
     recorded = line["response"]["choices"][0]["message"]["audio"]
     assert recorded == {
         "id": "audio_1",
-        "data": omitted(BIG),
+        "data": omitted(BIG, "audio"),
         "expires_at": 1,
         "transcript": "Hello",
     }
@@ -101,7 +101,7 @@ def test_streamed_audio_is_assembled_as_a_transcript_and_a_size(rig: Any) -> Non
     assert audio == {
         "id": "audio_9",
         "transcript": "Hello",
-        "data": {"type": "media_omitted", "bytes": 10},
+        "data": {"type": "media_omitted", "kind": "audio", "bytes": 10},
     }
 
 
@@ -116,7 +116,7 @@ def test_a_generated_image_in_a_responses_output_is_omitted(rig: Any) -> None:
     with rig.client() as client:
         client.responses.create(model=MODEL, input="Draw")
     (line,) = rig.lines()
-    assert line["response"]["output"][0]["result"] == omitted(BIG)
+    assert line["response"]["output"][0]["result"] == omitted(BIG, "image")
     assert line["norm"]["response"] == "Hello there"
 
 
@@ -126,7 +126,7 @@ def test_a_generated_image_sent_back_in_a_responses_request_is_omitted(rig: Any)
     with rig.client() as client:
         client.responses.create(model=MODEL, input=previous)
     (line,) = rig.lines()
-    assert line["request"]["input"][0]["result"] == omitted(BIG)
+    assert line["request"]["input"][0]["result"] == omitted(BIG, "image")
     assert line["request"]["input"][1] == {"role": "user", "content": "Again"}
 
 
@@ -142,10 +142,10 @@ def test_audio_parts_and_a_generated_image_in_a_responses_stream_are_omitted(rig
     output = line["response"]["output"]
     assert output[0]["content"][1] == {
         "type": "output_audio",
-        "data": omitted(BIG),
+        "data": omitted(BIG, "audio"),
         "transcript": "Hi",
     }
-    assert output[-1]["result"] == omitted(BIG)
+    assert output[-1]["result"] == omitted(BIG, "image")
 
 
 @pytest.mark.parametrize(

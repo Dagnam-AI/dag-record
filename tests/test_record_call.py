@@ -68,7 +68,7 @@ def test_sdk_style_objects_in_the_bodies_become_plain_json(tmp_path: Path) -> No
     )
     (line,) = finish_lines(tmp_path / "t")
     assert line["request"] == {"model": {"dumped": True}, "when": "2026-01-02T00:00:00+00:00"}
-    assert line["response"] == {"raw": {"type": "media_omitted", "bytes": 3}}
+    assert line["response"] == {"raw": {"type": "media_omitted", "kind": "file", "bytes": 3}}
 
 
 def circular() -> Dict[str, Any]:

@@ -88,6 +88,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128  # the concurrency tests connect 25+ at once; the default is 5
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _Handler)
