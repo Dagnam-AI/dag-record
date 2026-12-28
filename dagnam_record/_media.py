@@ -2,9 +2,10 @@
 
 A payload is replaced by ``{"type": "media_omitted", "kind": ..., "bytes": ...}``: what it was
 and how big, and no digest (the hash of a known picture identifies it). It is found as a typed
-content part in a list that carries a file, as a base64 ``data:`` URL, or as bare base64 in a
-field that says it holds media or a file. Inside a longer string, only the URL is replaced, by
-``<media_omitted:kind:bytes>``, and the words around it stay.
+content part in a list that carries a file, as a string that is a ``data:`` URL, or as bare
+base64 in a field that says it holds media or a file. Inside a longer string only a base64
+``data:`` URL is replaced, by ``<media_omitted:kind:bytes>``, and the words around it stay. A
+string that spells a JSON object or array is searched by the same rule.
 """
 
 from __future__ import annotations
@@ -51,18 +52,31 @@ _PAYLOAD_KEYS = frozenset(
 )
 _FILE_FIELDS = {"file_data": "file", "blob": "file", "b64_json": "image", "bytes": "file"}
 _MAX_INT_BITS = 4096
-# The header may not run into another "data:", so no string is scanned twice over. A payload is
-# at least 64 characters, so words about data URLs are not one; lines of it that follow are too.
+_URL_CHAR = r"(?:[A-Za-z0-9+/_-]|\\/)"  # a payload character; JSON may escape the slash
+_URL_RUN = r"[A-Za-z0-9+/_-]*(?:\\/[A-Za-z0-9+/_-]*)*={0,2}"
+_NEW_LINE = r"(?:\r?\n|(?:\\r)?\\n)"  # a line break, or one still spelled out in JSON
+_MIME = r"[\w.+-]{1,127}\\?/[\w.+-]{1,127}"
+# A base64 data URL inside other text. The header may not run into another "data:", so no string
+# is scanned twice over. A payload is at least 64 characters, so words about data URLs are not
+# one. A wrapped payload goes on in full lines and one short last line that cannot be a word.
 _DATA_URL = re.compile(
-    r"data:(?P<mime>[\w.+-]{1,127}\\?/[\w.+-]{1,127})?"
+    rf"data:(?P<mime>{_MIME})?"
     r"(?:;(?:(?!data:)[^;,\s]){0,512}){0,8}?"
-    r";base64,"
-    r"[A-Za-z0-9+/_\\-]{63,}[A-Za-z0-9+/_-]={0,2}"
-    r"(?:\r?\n[A-Za-z0-9+/_-]{16,}={0,2})*",
+    rf";base64,(?={_URL_CHAR}{{64}}){_URL_RUN}"
+    rf"(?:{_NEW_LINE}(?={_URL_CHAR}{{64}}){_URL_RUN})*"
+    rf"(?:{_NEW_LINE}(?=[A-Za-z_-]*[0-9+/=]){_URL_CHAR}{{1,75}}={{0,2}}(?![\w+/= \t-]))?",
     re.IGNORECASE,
 )
+# The start of a string that is a data URL as a whole, whatever its payload looks like.
+_URL_START = re.compile(
+    rf"\s*(?P<scheme>data:)(?:(?P<mime>{_MIME})\s*[;,]|;base64,)", re.IGNORECASE
+)
 _BASE64 = re.compile(r"[A-Za-z0-9+/_-]{64,}={0,2}")
-_STAND_IN = re.compile(r"<media_omitted:(?:image|audio|video|file):\d+>")
+_LONG_RUN = re.compile(r"[A-Za-z0-9+/_\\-]{64}")
+_STAND_IN = re.compile(
+    r"<media_omitted:(?:image|audio|video|file):\d+>"
+    r'|\\{0,8}"type\\{0,8}": \\{0,8}"media_omitted\\{0,8}", \\{0,8}"kind'
+)
 
 
 def marker(kind: str, size: int) -> Dict[str, Any]:
@@ -76,7 +90,10 @@ def _part_kind(part: object) -> Optional[str]:
     kind = _PART_KINDS.get(name) if isinstance(name, str) else None
     if kind is None or not isinstance(part, dict):
         return None
-    carries = not _PAYLOAD_KEYS.isdisjoint(part) or any(
+    # A document's "url" may only say where its words came from; one that is a data URL is
+    # replaced where it stands.
+    keys = _PAYLOAD_KEYS - {"url"} if kind == "file" else _PAYLOAD_KEYS
+    carries = not keys.isdisjoint(part) or any(
         isinstance(item, str) and _is_base64(item) for item in part.values()
     )
     return kind if carries else None
@@ -94,6 +111,44 @@ def _is_base64(value: str) -> bool:
 
 def _url_kind(url: Match[str]) -> str:
     return _mime_kind((url["mime"] or "").replace("\\", ""))
+
+
+def _whole_url(value: str) -> Optional[str]:
+    """The kind of the data URL ``value`` is from end to end, or ``None``.
+
+    A well-formed URL with words after it is not: only its own span is replaced.
+    """
+    start = _URL_START.match(value)
+    if start is None:
+        return None
+    url = _DATA_URL.match(value, start.start("scheme"))
+    if url is not None:
+        rest = value[url.end() :]
+        spaced = rest[:1].isspace() or rest[:2] in ("\\n", "\\r")
+        if spaced and rest.replace("\\r", "").replace("\\n", "").strip():
+            return None
+    return _url_kind(start)
+
+
+def _omit_json(value: str) -> Optional[str]:
+    """``value`` without the media of the JSON it spells, or ``None`` when that changes nothing."""
+    if value.lstrip()[:1] not in ("{", "["):
+        return None
+    if "data:" not in value.lower() and _LONG_RUN.search(value) is None:
+        return None  # nothing long enough to be a payload: not worth parsing
+    try:
+        parsed = json.loads(value)
+        scrubbed = omit_media(parsed)
+        if scrubbed == parsed:
+            return None
+        text = json.dumps(scrubbed, ensure_ascii=False)
+    except (ValueError, RecursionError):  # not JSON after all, or too deep or odd to walk
+        return None
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:  # an escaped lone surrogate must stay escaped
+        return json.dumps(scrubbed)
+    return text
 
 
 def _url_stand_in(url: Match[str]) -> str:
@@ -124,13 +179,15 @@ def _field_kind(value: Dict[str, Any], key: str, name: str, item: str) -> Option
 
 
 def _omit_text(value: str, key: str) -> Any:
-    size = len(value.encode("utf-8"))
     if key == "images" and _is_base64(value):
-        return marker("image", size)
-    url = None if key == "text" else _DATA_URL.fullmatch(value)
-    if url is None:
+        return marker("image", len(value))  # base64 is ASCII
+    spelled = _omit_json(value)
+    if spelled is not None:
+        return spelled
+    kind = None if key == "text" else _whole_url(value)
+    if kind is None:
         return _DATA_URL.sub(_url_stand_in, value)
-    omitted = marker(_url_kind(url), size)
+    omitted = marker(kind, len(value.encode("utf-8")))
     # A message content, a tool output or a system prompt is text or a list of parts, never an
     # object; a request's string ``input`` is one user turn, and stays one.
     if key == "input":

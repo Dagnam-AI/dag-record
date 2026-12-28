@@ -52,10 +52,12 @@ Everything is written to `~/.dagnam/traces` unless you pass `dir=`:
 - Pictures, sound, video, documents and other files in a request or answer are replaced by
   `{"type": "media_omitted", "kind": K, "bytes": N}`, where `K` is `image`, `audio`, `video` or
   `file`: the line says what kind of media was there and how big it was, and holds no hash of it.
-  A base64 `data:` URL inside a longer text is replaced by `<media_omitted:K:N>`, and the words
-  around it are kept. Base64 under a field name of your own, with nothing saying it is a file, is
-  not recognised: look at a sample. Your program still gets the real payload. This happens before
-  `redact` runs, so a redactor never reads the bytes of an image.
+  A field that is a `data:` URL is replaced whole, however its payload is written. Inside a
+  longer text, a `;base64,` URL with 64 characters of payload or more is replaced by
+  `<media_omitted:K:N>`, and the words around it are kept. JSON written as text, such as a tool
+  result, is searched the same way. Base64 under a field name of your own, with nothing saying it
+  is a file, is not recognised: look at a sample. Your program still gets the real payload. This
+  happens before `redact` runs, so a redactor never reads the bytes of an image.
 - The directory is created with mode `0700` and the files with `0600`, so other users of the machine
   cannot read them. That is the only protection: the files are not encrypted, and anything that
   copies your home directory (a backup, a synced folder) copies them too.
